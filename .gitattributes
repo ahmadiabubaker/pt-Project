@@ -1,1 +1,12 @@
+## Track Unity WebGL build artifacts with Git LFS
+# Specific file that previously caused push rejection
 Build/PTPROJECT1111.data.gz filter=lfs diff=lfs merge=lfs -text
+
+# General patterns for Unity WebGL gzip outputs (common in older Unity versions)
+Build/*.data.gz filter=lfs diff=lfs merge=lfs -text
+Build/*.wasm.gz filter=lfs diff=lfs merge=lfs -text
+Build/*.framework.js.gz filter=lfs diff=lfs merge=lfs -text
+# If using newer Unity "unityweb" outputs, uncomment these:
+# Build/*.data.unityweb filter=lfs diff=lfs merge=lfs -text
+# Build/*.wasm.unityweb filter=lfs diff=lfs merge=lfs -text
+# Build/*.framework.js.unityweb filter=lfs diff=lfs merge=lfs -text
