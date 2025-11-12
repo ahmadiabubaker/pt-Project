@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, shrink-to-fit=yes" />
+    <title>Play | PT_Project (Unity WebGL)</title>
+    <style>
+      :root {
+        --bg: #0f1115;
+        --fg: #e8e8e8;
+        --muted: #9aa4b2;
+        --accent: #4f8cff;
+      }
+      * { box-sizing: border-box; }
+      html, body { height: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--fg);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Helvetica Neue", Arial, sans-serif;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+      }
+      header, footer {
+        padding: 12px 16px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      header { border-bottom: 1px solid rgba(255,255,255,0.06); }
+      footer { border-top: 1px solid rgba(255,255,255,0.06); color: var(--muted); font-size: 12px; }
+
+      .wrap {
+        display: grid;
+        place-items: center;
+        padding: 12px;
+      }
+      .stage {
+        position: relative;
+        width: 960px;
+        height: 600px;
+        max-width: 100%;
+        aspect-ratio: 16 / 10; /* keeps shape on resize */
+        background: #231f20;
+        border-radius: 8px;
+        overflow: hidden;
+        box-shadow: 0 6px 30px rgba(0,0,0,0.35);
+      }
+      canvas#unity-canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+        outline: none;
+        background: #231f20;
+      }
+      .toolbar {
+        margin-left: auto;
+        display: flex;
+        gap: 8px;
+      }
+      button {
+        background: #1a73e8;
+        color: white;
+        border: none;
+        border-radius: 6px;
+        padding: 8px 12px;
+        cursor: pointer;
+        font-weight: 600;
+      }
+      button.secondary { background: #2b2f36; color: var(--fg); }
+      button:disabled { opacity: 0.6; cursor: not-allowed; }
+
+      /* Simple loading overlay */
+      .overlay {
+        position: absolute; inset: 0;
+        display: grid; place-items: center;
+        background: radial-gradient(1200px 600px at 50% 50%, rgba(255,255,255,0.03), rgba(0,0,0,0.45));
+      }
+      .loader { width: min(320px, 80%); }
+      .bar {
+        height: 10px;
+        background: rgba(255,255,255,0.12);
+        border-radius: 999px;
+        overflow: hidden;
+      }
+      .bar > span {
+        display: block;
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, var(--accent), #7aa8ff);
+        border-radius: inherit;
+        transition: width 120ms ease;
+      }
+      .status { margin-top: 8px; text-align: center; font-size: 12px; color: var(--muted); }
+
+      @media (max-width: 768px) {
+        header, footer { padding: 10px; }
+        .wrap { padding: 8px; }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <strong>PT_Project</strong>
+      <span style="color: var(--muted);">Unity WebGL</span>
+      <div class="toolbar">
+        <button id="btn-fullscreen" class="secondary" title="Toggle Fullscreen">Fullscreen</button>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <div class="stage">
+        <canvas id="unity-canvas" tabindex="-1"></canvas>
+        <div id="overlay" class="overlay" role="status" aria-live="polite">
+          <div class="loader">
+            <div class="bar"><span id="bar-fill"></span></div>
+            <div id="status" class="status">Loading…</div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer>
+      Tip: For best results, host with correct gzip headers or enable Unity Decompression Fallback when building.
+    </footer>
+
+    <script src="Build/PTPROJECT1111.loader.js"></script>
+    <script>
+      const canvas = document.getElementById('unity-canvas');
+      const overlay = document.getElementById('overlay');
+      const barFill = document.getElementById('bar-fill');
+      const statusEl = document.getElementById('status');
+      const btnFullscreen = document.getElementById('btn-fullscreen');
+
+      // Mobile: fill screen
+      if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) {
+        document.body.style.margin = 0;
+        document.body.style.padding = 0;
+        const stage = document.querySelector('.stage');
+        stage.style.width = '100%';
+        stage.style.height = '100vh';
+      }
+
+      function setProgress(p) {
+        const pct = Math.max(0, Math.min(1, p)) * 100;
+        barFill.style.width = pct.toFixed(1) + '%';
+        statusEl.textContent = pct < 100 ? `Loading… ${pct.toFixed(0)}%` : 'Starting…';
+      }
+
+      // Unity config matches your existing index.html
+      const config = {
+        arguments: [],
+        dataUrl: "Build/PTPROJECT1111.data.gz",
+        frameworkUrl: "Build/PTPROJECT1111.framework.js.gz",
+        codeUrl: "Build/PTPROJECT1111.wasm.gz",
+        streamingAssetsUrl: "StreamingAssets",
+        companyName: "DefaultCompany",
+        productName: "PT_Project",
+        productVersion: "0.1.0"
+        // matchWebGLToCanvasSize: false,
+        // devicePixelRatio: 1,
+      };
+
+      // createUnityInstance can take a 3rd onProgress callback
+      createUnityInstance(canvas, config, (progress) => {
+        setProgress(progress);
+      }).then((unityInstance) => {
+        overlay.style.display = 'none';
+
+        // Fullscreen toggle
+        btnFullscreen.addEventListener('click', async () => {
+          try {
+            if (!document.fullscreenElement) {
+              await canvas.requestFullscreen();
+            } else {
+              await document.exitFullscreen();
+            }
+          } catch (e) {
+            console.warn('Fullscreen failed:', e);
+          }
+        });
+      }).catch((message) => {
+        overlay.style.display = 'grid';
+        statusEl.textContent = String(message || 'Failed to load');
+        console.error(message);
+        alert(message);
+      });
+    </script>
+  </body>
+  </html>
